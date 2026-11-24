@@ -61,7 +61,7 @@ function showView(name) {
   document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
   const target = $(name + "-view"); if (target) target.classList.add("active");
   document.querySelectorAll("[data-view]").forEach(b => b.classList.toggle("active", b.dataset.view === name));
-  if (name === "games") loadGames();
+  if (name === "games") loadGames("games-list");
   if (name === "rating") loadLeaderboard();
   if (name === "profile") loadProfile();
   if (name !== "play" && (queueTimer || queueRequestPending)) {
@@ -191,7 +191,7 @@ function connectSocket(id) {
     }
   };
   connection.onclose = () => {
-    if (generation !== socketGeneration || !game || game.id !== id || game.status !== "active") return;
+    if (generation !== socketGeneration || !game || game.id !== id || !["waiting", "active"].includes(game.status)) return;
     const delay = socketRetryDelay;
     socketRetryDelay = Math.min(socketRetryDelay * 2, 15000);
     window.setTimeout(() => {
@@ -246,15 +246,15 @@ function tickClocks() {
 function renderBoard() {
   const board = $("chessboard"); if (!board) return;
   const matrix = chess.board();
-  const rows = orientation === "white" ? [7,6,5,4,3,2,1,0] : [0,1,2,3,4,5,6,7];
+  const rows = orientation === "white" ? [0,1,2,3,4,5,6,7] : [7,6,5,4,3,2,1,0];
   const cols = orientation === "white" ? [0,1,2,3,4,5,6,7] : [7,6,5,4,3,2,1,0];
   const last = game?.moves?.at(-1)?.uci || "";
   const checked = chess.isCheck() ? chess.turn() : null;
   let html = "";
   rows.forEach(r=>cols.forEach(c=>{
-    const square = "abcdefgh"[c]+(r+1);
+    const square = "abcdefgh"[c]+(8-r);
     const piece = matrix[r][c];
-    const isLight = (r+c)%2===1;
+    const isLight = (r+c)%2===0;
     const classes = ["square",isLight?"light":"dark"];
     if (selected===square) classes.push("selected");
     if (legalTargets.some(m=>m.to===square)) classes.push(piece?"capture":"legal");
